@@ -9,7 +9,7 @@ jobs:
   build:
     # macos-26 = Xcode 26 (настоящий Liquid Glass).
     # Если GitHub напишет, что такой метки нет — замени на macos-15.
-    runs-on: macos-26
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
