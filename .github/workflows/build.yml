@@ -7,18 +7,35 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    # macos-26 = Xcode 26 (настоящий Liquid Glass).
+    # Если GitHub напишет, что такой метки нет — замени на macos-15.
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+
+      - name: Find project folder
+        id: find
+        run: |
+          FILE=$(find . -name project.yml -not -path './.git/*' | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "::error::project.yml not found in the repository"
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "Project folder: $DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
       - name: Install XcodeGen
         run: brew install xcodegen
 
       - name: Generate Xcode project
+        working-directory: ${{ steps.find.outputs.dir }}
         run: xcodegen generate
 
       - name: Build (unsigned)
+        working-directory: ${{ steps.find.outputs.dir }}
         run: |
+          set -o pipefail
           xcodebuild \
             -project PCRemote.xcodeproj \
             -scheme PCRemote \
@@ -30,12 +47,21 @@ jobs:
             build
 
       - name: Package IPA
+        working-directory: ${{ steps.find.outputs.dir }}
         run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name '*.app' -type d | head -n 1)
+          if [ -z "$APP" ]; then
+            echo "::error::No .app found — the build failed"
+            exit 1
+          fi
+          echo "Packing $APP"
+          rm -rf Payload PCRemote.ipa
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/PCRemote.app Payload/
+          cp -R "$APP" Payload/
           zip -r PCRemote.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
           name: PCRemote-ipa
-          path: PCRemote.ipa
+          path: ${{ steps.find.outputs.dir }}/PCRemote.ipa
+          if-no-files-found: error
