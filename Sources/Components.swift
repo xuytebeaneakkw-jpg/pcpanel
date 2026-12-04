@@ -80,6 +80,8 @@ struct HoldButton<Label: View>: View {
     var body: some View {
         label()
             .opacity(pressed ? 0.55 : 1)
+            .scaleEffect(pressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.15), value: pressed)
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { _ in
@@ -112,9 +114,12 @@ struct StatusPill: View {
                 .fill(s.online ? Color.green : Color.red)
                 .frame(width: 8, height: 8)
                 .shadow(color: s.online ? .green : .red, radius: 4)
+                .animation(.easeInOut(duration: 0.35), value: s.online)
             Text(s.demo ? "демо" : (s.online ? "онлайн · \(s.latency) мс" : "нет связи"))
                 .font(.system(size: 12.5))
                 .foregroundStyle(.white.opacity(0.85))
+                .contentTransition(.numericText())
+                .animation(.easeInOut(duration: 0.3), value: s.latency)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -139,5 +144,43 @@ struct ToastView: View {
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: s.toast)
+    }
+}
+
+// MARK: - Telegram-группа
+
+let telegramGroupURL = URL(string: "https://t.me/+ACR9Vll6IidhYWJi")!
+
+struct TelegramButton: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button {
+            Haptics.tap()
+            openURL(telegramGroupURL)
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "paperplane.fill")
+                Text("Telegram-группа")
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, 16)
+            .frame(height: 40)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .glass(Capsule(), interactive: true)
+    }
+}
+
+// MARK: - Подпись автора
+
+struct SignatureMark: View {
+    var body: some View {
+        Text("by skr1mer")
+            .font(.system(size: 11.5, weight: .medium, design: .rounded))
+            .tracking(0.3)
+            .foregroundStyle(.white.opacity(0.4))
     }
 }

@@ -51,24 +51,26 @@ struct GlassBackground: View {
             let h = geo.size.height
             ZStack {
                 theme.base
-                blob(theme.blobs[0], w, w * (moved ? 0.10 : 0.30), h * (moved ? 0.15 : 0.25))
-                blob(theme.blobs[1], w, w * (moved ? 0.90 : 0.75), h * (moved ? 0.30 : 0.20))
-                blob(theme.blobs[2], w, w * (moved ? 0.60 : 0.80), h * (moved ? 0.90 : 0.75))
-                blob(theme.blobs[3], w, w * (moved ? 0.20 : 0.10), h * (moved ? 0.70 : 0.85))
+                blob(theme.blobs[0], w, w * (moved ? 0.10 : 0.30), h * (moved ? 0.15 : 0.25), scale: moved ? 1.10 : 0.94)
+                blob(theme.blobs[1], w, w * (moved ? 0.90 : 0.75), h * (moved ? 0.30 : 0.20), scale: moved ? 0.95 : 1.08)
+                blob(theme.blobs[2], w, w * (moved ? 0.60 : 0.80), h * (moved ? 0.90 : 0.75), scale: moved ? 1.06 : 0.92)
+                blob(theme.blobs[3], w, w * (moved ? 0.20 : 0.10), h * (moved ? 0.70 : 0.85), scale: moved ? 0.92 : 1.05)
             }
         }
         .ignoresSafeArea()
+        .animation(.easeInOut(duration: 1.1), value: theme.accent)
         .onAppear {
-            withAnimation(.easeInOut(duration: 14).repeatForever(autoreverses: true)) {
+            withAnimation(.easeInOut(duration: 18).repeatForever(autoreverses: true)) {
                 moved = true
             }
         }
     }
 
-    private func blob(_ color: Color, _ w: CGFloat, _ x: CGFloat, _ y: CGFloat) -> some View {
+    private func blob(_ color: Color, _ w: CGFloat, _ x: CGFloat, _ y: CGFloat, scale: CGFloat) -> some View {
         Circle()
             .fill(color.opacity(0.75))
             .frame(width: w * 0.9, height: w * 0.9)
+            .scaleEffect(scale)
             .blur(radius: 70)
             .position(x: x, y: y)
     }

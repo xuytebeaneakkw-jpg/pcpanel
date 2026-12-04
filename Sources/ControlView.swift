@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ControlView: View {
     @EnvironmentObject var s: Session
+    @EnvironmentObject var u: UpdateChecker
     @Binding var themeIndex: Int
 
     @State private var pending: Confirm?
@@ -51,6 +52,11 @@ struct ControlView: View {
             VStack(alignment: .leading, spacing: 0) {
                 header
 
+                UpdateBanner()
+                    .padding(.top, 14)
+                    .animation(.spring(response: 0.45, dampingFraction: 0.85), value: u.updateAvailable)
+                    .animation(.spring(response: 0.45, dampingFraction: 0.85), value: u.bannerHidden)
+
                 Text("Пульт")
                     .font(.system(size: 46, weight: .bold))
                     .tracking(-1.2)
@@ -67,6 +73,11 @@ struct ControlView: View {
                     ForEach(Self.tiles) { t in
                         TileButton(icon: t.icon, title: t.title, sub: t.sub, danger: t.danger) {
                             ask(t.id)
+                        }
+                        .scrollTransition(.interactive, axis: .vertical) { content, phase in
+                            content
+                                .opacity(phase.isIdentity ? 1 : 0.55)
+                                .scaleEffect(phase.isIdentity ? 1 : 0.96)
                         }
                     }
                 }
@@ -119,6 +130,7 @@ struct ControlView: View {
                 .foregroundStyle(.white.opacity(0.65))
                 .lineLimit(1)
                 .padding(.leading, 6)
+                .contentTransition(.opacity)
             Spacer()
             StatusPill()
         }
@@ -172,42 +184,55 @@ struct ControlView: View {
     }
 
     private var footer: some View {
-        HStack {
-            HStack(spacing: 12) {
-                ForEach(themes.indices, id: \.self) { i in
-                    Circle()
-                        .fill(LinearGradient(colors: [themes[i].blobs[0], themes[i].blobs[2]],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 22, height: 22)
-                        .overlay(
-                            Circle()
-                                .stroke(Color.white, lineWidth: i == themeIndex ? 2 : 0)
-                                .padding(-3)
-                        )
-                        .onTapGesture {
-                            Haptics.tap()
-                            withAnimation(.easeInOut(duration: 0.4)) { themeIndex = i }
-                        }
+        VStack(spacing: 12) {
+            HStack {
+                HStack(spacing: 12) {
+                    ForEach(themes.indices, id: \.self) { i in
+                        Circle()
+                            .fill(LinearGradient(colors: [themes[i].blobs[0], themes[i].blobs[2]],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .frame(width: 22, height: 22)
+                            .overlay(
+                                Circle()
+                                    .stroke(Color.white, lineWidth: i == themeIndex ? 2 : 0)
+                                    .padding(-3)
+                            )
+                            .scaleEffect(i == themeIndex ? 1.12 : 1)
+                            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: themeIndex)
+                            .onTapGesture {
+                                Haptics.tap()
+                                withAnimation(.easeInOut(duration: 0.4)) { themeIndex = i }
+                            }
+                    }
                 }
-            }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 11)
-            .glass(Capsule())
+                .padding(.horizontal, 15)
+                .padding(.vertical, 11)
+                .glass(Capsule())
 
-            Spacer()
+                Spacer()
 
-            Button {
-                Task { await s.signOut() }
-            } label: {
-                Text(s.demo ? "Выйти из демо" : "Выйти")
-                    .font(.system(size: 14))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(.horizontal, 20)
-                    .frame(height: 44)
-                    .contentShape(Capsule())
+                Button {
+                    Task { await s.signOut() }
+                } label: {
+                    Text(s.demo ? "Выйти из демо" : "Выйти")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .padding(.horizontal, 20)
+                        .frame(height: 44)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(PressStyle())
+                .glass(Capsule(), interactive: true)
             }
-            .buttonStyle(PressStyle())
-            .glass(Capsule(), interactive: true)
+
+            HStack(spacing: 10) {
+                TelegramButton()
+                Spacer()
+                UpdatesButton()
+            }
+
+            SignatureMark()
+                .padding(.top, 2)
         }
         .padding(.top, 34)
     }

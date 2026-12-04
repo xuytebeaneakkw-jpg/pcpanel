@@ -6,6 +6,7 @@ struct LoginView: View {
     @State private var reveal = false
     @State private var busy = false
     @State private var error = ""
+    @State private var appeared = false
 
     var body: some View {
         ScrollView {
@@ -68,6 +69,7 @@ struct LoginView: View {
                     Text(error)
                         .font(.system(size: 14))
                         .foregroundStyle(Color(red: 1, green: 0.7, blue: 0.67))
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
 
                 Button("Посмотреть демо без компьютера") { s.startDemo() }
@@ -75,11 +77,27 @@ struct LoginView: View {
                     .foregroundStyle(.white.opacity(0.75))
                     .frame(maxWidth: .infinity)
                     .padding(.top, 8)
+
+                HStack(spacing: 10) {
+                    TelegramButton()
+                    Spacer()
+                    UpdatesButton()
+                }
+                .padding(.top, 6)
+
+                SignatureMark()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 6)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
+            .opacity(appeared ? 1 : 0)
+            .offset(y: appeared ? 0 : 12)
+            .animation(.easeOut(duration: 0.55), value: appeared)
         }
         .scrollDismissesKeyboard(.interactively)
+        .animation(.easeInOut(duration: 0.3), value: error)
+        .onAppear { appeared = true }
     }
 
     private func field<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
